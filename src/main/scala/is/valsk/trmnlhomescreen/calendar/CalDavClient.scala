@@ -36,15 +36,15 @@ object CalDavClient:
     private val baseUrl: URL = URL.decode(config.calendarUrl).toOption.get
 
     def fetchEvents(): Task[List[CalendarEvent]] =
-      val now = ZonedDateTime.now(ZoneOffset.UTC)
-      val end = now.plusDays(config.daysAhead)
-
       for {
+        now <- ZIO.from(ZonedDateTime.now(ZoneOffset.UTC))
+        end <- ZIO.from(now.plusDays(config.daysAhead))
         response <- client.call(
           baseUrl, ReportEndpoint, (), middlewares,
           body = filterByTime(now, end),
         )
         events <- parseResponse(response)
+        _ <- ZIO.logDebug(s"Fetched events for range: [$now, $end]: $events")
       } yield events.sortBy(_.startDate)
 
     private val middlewares: List[RequestMiddleware] = List(
